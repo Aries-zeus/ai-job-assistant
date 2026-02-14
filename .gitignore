@@ -1,0 +1,32 @@
+# 环境变量
+.env
+
+# Go
+server/tmp/
+server/uploads/
+
+# Python
+agent/.venv/
+agent/__pycache__/
+agent/**/__pycache__/
+*.pyc
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# 上传文件
+uploads/
+
+# Node.js / 前端
+node_modules/
+web/dist/
+npm-debug.log*

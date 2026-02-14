@@ -1,0 +1,75 @@
+version: "3.9"
+
+services:
+  # ---------- 数据库 ----------
+  postgres:
+    image: postgres:16-alpine
+    container_name: agent-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agent_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_job_assistant}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agent}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ---------- 缓存 ----------
+  redis:
+    image: redis:7-alpine
+    container_name: agent-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ---------- Go 后端 ----------
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: agent-server
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      AGENT_HOST: agent
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
+
+  # ---------- Python Agent ----------
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    container_name: agent-python
+    restart: unless-stopped
+    ports:
+      - "${AGENT_PORT:-8000}:8000"
+    env_file:
+      - .env
+    volumes:
+      - uploads:/app/uploads
+
+volumes:
+  pg_data:
+  uploads:
